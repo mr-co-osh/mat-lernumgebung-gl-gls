@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mathematik 9 – Gleichungen & Gleichungssysteme</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f8fafc; }
+    input:focus { outline: 2px solid #2563eb; }
+    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+
+const TOPICS = {
+  linEq:  { id:"linEq",  title:"Lineare Gleichungen lösen",    icon:"⚖️",  courses:["G","E"], color:"#2563eb", accent:"#dbeafe" },
+  linFkt: { id:"linFkt", title:"Lineare Funktionen & Graphen", icon:"📈",  courses:["G","E"], color:"#16a34a", accent:"#dcfce7" },
+  gv:     { id:"gv",     title:"Gleichsetzungsverfahren",      icon:"🔀",  courses:["E"],     color:"#9333ea", accent:"#f3e8ff" },
+  ev:     { id:"ev",     title:"Einsetzungsverfahren",         icon:"🔁",  courses:["E"],     color:"#ea580c", accent:"#ffedd5" },
+};
+
+const linEqTasks = [
+  { id:"a", eq:"4x + 5 = 17",   varName:"x", solution:3   },
+  { id:"b", eq:"3y − 4 = 14",   varName:"y", solution:6   },
+  { id:"c", eq:"5y + 7 = 22",   varName:"y", solution:3   },
+  { id:"d", eq:"3y − 19 = −7",  varName:"y", solution:4   },
+  { id:"e", eq:"6z − 31 = 11",  varName:"z", solution:7   },
+  { id:"f", eq:"4x + 3 = 9",    varName:"x", solution:1.5 },
+  { id:"g", eq:"6z − 15 = 45",  varName:"z", solution:10  },
+  { id:"h", eq:"8x + 5 = 69",   varName:"x", solution:8   },
+  { id:"i", eq:"2y − 17 = −3",  varName:"y", solution:7   },
+  { id:"j", eq:"5x − 18 = 12",  varName:"x", solution:6   },
+  { id:"k", eq:"9y + 19 = 100", varName:"y", solution:9   },
+  { id:"l", eq:"3z + 7 = −8",   varName:"z", solution:-5  },
+];
+
+const linEqTasks3 = [
+  { id:"3a", eq:"6x − 8 + 3x + 5 = 6 + 4x + 11",    varName:"x", solution:4,  hint:"Fasse auf beiden Seiten zusammen: 9x − 3 = 4x + 17" },
+  { id:"3b", eq:"4y + 9 + 3y = 8 + 5y + 19",         varName:"y", solution:9,  hint:"Links: 7y + 9, Rechts: 5y + 27 → 7y + 9 = 5y + 27" },
+  { id:"3c", eq:"14 − 3x + 5x − 2 = 6 − 8x − 34",   varName:"x", solution:-3, hint:"Links: 2x + 12, Rechts: −8x − 28 → 2x + 12 = −8x − 28" },
+  { id:"3d", eq:"4z + 8 − z + 3 = 2z + 23",          varName:"z", solution:12, hint:"Links: 3z + 11, Rechts: 2z + 23 → 3z + 11 = 2z + 23 → z = 12" },
+];
+
+const linEqTasks4 = [
+  { id:"4a", eq:"5x + 8x − 7 − 4x + 5 − 3x − 7 = 8 − 2x + 11x − 20 − 5x − 3",                          varName:"x", solution:-3, hint:"Links: 6x − 9, Rechts: 4x − 15 → 6x − 9 = 4x − 15" },
+  { id:"4b", eq:"17 − 6x − 11 + 4x − 2 + 4x − 12 = 2x + 8 + 11x − 6 − 5x − 3x + 5",                    varName:"x", solution:-8, hint:"Links: 2x − 8, Rechts: 5x + 7 → 2x − 8 = 5x + 7" },
+  { id:"4c", eq:"5 − 13x − 9 + 17x − 6 − 7x + 1 = 3 − 7x + 5x − 18 + 6 − 6x + 20",                     varName:"x", solution:2,  hint:"Links: −3x − 9, Rechts: −8x + 11 → −3x − 9 = −8x + 11" },
+  { id:"4d", eq:"−2x − 7 + 9x − 14 + 20 − 4x + 6 = 14x − 9 − 7 − 12x + 9x + 8 − 7x + 21",             varName:"x", solution:4,  hint:"Links: 3x + 5, Rechts: 4x + 13 → 3x + 5 = 4x + 13" },
+  { id:"4e", eq:"5 − 2x + 3 − 4x + 7 − 8x + 13 = 4x − 8 + 7x − 48 − 3x − 26",                          varName:"x", solution:5,  hint:"Links: −14x + 28, Rechts: 8x − 82 → −14x + 28 = 8x − 82" },
+];
+
+const linEqTasks6 = [
+  { id:"6a", text:"Heike und Frank haben sich dieselbe Zahl gedacht. Heike vergrößert das 6-Fache der Zahl um 4. Frank zieht vom 9-Fachen der Zahl 11 ab. Beide kommen zum selben Ergebnis.", eq:"6x + 4 = 9x − 11", varName:"x", solution:5, hint:"6x + 4 = 9x − 11 → −3x = −15 → x = 5" },
+  { id:"6b", text:"Wenn man das 4-Fache einer Zahl um 5 vergrößert, erhält man dasselbe wie wenn man von 19 das 3-Fache der Zahl abzieht.", eq:"4x + 5 = 19 − 3x", varName:"x", solution:2, hint:"4x + 5 = 19 − 3x → 7x = 14 → x = 2" },
+];
+
+const linEqTasks7 = [
+  { id:"7a", text:"Addiert man zum 5-Fachen einer Zahl 18, erhält man das 8-Fache dieser Zahl.", eq:"5x + 18 = 8x", varName:"x", solution:6, hint:"5x + 18 = 8x → 18 = 3x → x = 6" },
+  { id:"7b", text:"Subtrahiert man 8 vom Dreifachen einer Zahl, erhält man 15 weniger als das Vierfache der Zahl.", eq:"3x − 8 = 4x − 15", varName:"x", solution:7, hint:"3x − 8 = 4x − 15 → 7 = x" },
+  { id:"7c", text:"Subtrahiert man eine Zahl von 17, erhält man 10 weniger als das Doppelte der Zahl.", eq:"17 − x = 2x − 10", varName:"x", solution:9, hint:"17 − x = 2x − 10 → 27 = 3x → x = 9" },
+];
+
+const linFktTasksA = [
+  { id:1, eq:"y = 2x + 1",    point:[5,-5],   onGraph:false },
+  { id:2, eq:"y = x − 2",     point:[9,7],    onGraph:true  },
+  { id:3, eq:"y = 3x + 2",    point:[7,20],   onGraph:false },
+  { id:4, eq:"y = 2x + 5",    point:[1.5,8],  onGraph:true  },
+];
+const linFktTasksB = [
+  { id:5, eq:"y = ½x + 1,5",  point:[4,4],    onGraph:true  },
+  { id:6, eq:"y = 0,4x + 2,2",point:[5,4.3],  onGraph:true  },
+  { id:7, eq:"y = ⅓x − 3",    point:[6,-1],   onGraph:true  },
+  { id:8, eq:"y = 2,3x − 4,2",point:[5,7.3],  onGraph:true  },
+];
+const linFktTasksC = [
+  { id:9,  eq1:"y = 2x + 2",    eq2:"y = x + 5",     point:[7,9],     onGraph:"keinem" },
+  { id:10, eq1:"y = −3x + 4",   eq2:"y = 2x − 6",    point:[2,-2],    onGraph:"beiden" },
+  { id:11, eq1:"y = 3,2x + 5",  eq2:"y = −1,5x + 2", point:[2.5,2.5], onGraph:"keinem" },
+  { id:12, eq1:"y = 4,1x + 3,5",eq2:"y = x + 2,5",   point:[5,24],    onGraph:"keinem" },
+];
+
+const gvTasksA = [
+  { id:1, I:"y = 8x + 4",    II:"y = 3x + 14",    sol:{x:2,y:20}, vars:["x","y"] },
+  { id:2, I:"a = 5b − 23",   II:"a = 3b − 11",    sol:{b:6,a:7},  vars:["b","a"] },
+  { id:3, I:"x = 7y − 11",   II:"x = 3y − 3",     sol:{y:2,x:3},  vars:["y","x"] },
+  { id:4, I:"q = 5p − 3",    II:"q = 3p + 1",     sol:{p:2,q:7},  vars:["p","q"] },
+  { id:5, I:"y = 5x − 35",   II:"y = 9x − 67",    sol:{x:8,y:5},  vars:["x","y"] },
+];
+const gvTasksB = [
+  { id:6,  I:"x + 2y = 3",    II:"x + 4y = 5",     sol:{x:1,y:1},   vars:["x","y"] },
+  { id:7,  I:"x + 4y = 25",   II:"x + 5y = 30",    sol:{x:5,y:5},   vars:["x","y"] },
+  { id:8,  I:"6s + z = 34",   II:"s + z = 9",       sol:{s:5,z:4},   vars:["s","z"] },
+  { id:9,  I:"9x + y = 70",   II:"x + y = 14",      sol:{x:7,y:7},   vars:["x","y"] },
+  { id:10, I:"−a + 4b = 28",  II:"−a − 9b = −37",   sol:{a:-1,b:5},  vars:["a","b"] },
+];
+const gvTasksC = [
+  { id:11, I:"2x + 2y = 10",   II:"2x + 18y = 42",  sol:{x:3,y:2},   vars:["x","y"] },
+  { id:12, I:"−3x − 6y = −30", II:"2x − 6y = −60",  sol:{x:-6,y:8},  vars:["x","y"] },
+  { id:13, I:"6a + b = 57",    II:"2b + 6a = 60",    sol:{a:9,b:3},   vars:["a","b"] },
+  { id:14, I:"8b − 4a = 20",   II:"−a + 8b = 23",    sol:{a:3,b:4},   vars:["a","b"] },
+  { id:15, I:"3x − 5y = 11",   II:"6x + 11y = 1",    sol:{x:2,y:-1},  vars:["x","y"] },
+];
+
+const evTasksA = [
+  { id:1, I:"3x + 2y = 12", II:"y = 2x − 1",    sol:{x:2,y:3},   vars:["x","y"] },
+  { id:2, I:"s = 5t − 19",  II:"2s + 9t = 38",  sol:{t:4,s:1},   vars:["t","s"] },
+  { id:3, I:"y = x + 25",   II:"6x + 6y = 66",  sol:{x:-8,y:17}, vars:["x","y"] },
+  { id:4, I:"5x + 3y = 29", II:"y = 4x − 13",   sol:{x:4,y:3},   vars:["x","y"] },
+  { id:5, I:"9x + 3y = 30", II:"x = 7y − 4",    sol:{y:1,x:3},   vars:["y","x"] },
+];
+const evTasksB = [
+  { id:6,  I:"3y − 2x = 4",  II:"x − 2y = 3",    sol:{x:-10,y:-8}, vars:["x","y"] },
+  { id:7,  I:"3p + 8q = 34", II:"p + 7q = 20",    sol:{p:6,q:2},    vars:["p","q"] },
+  { id:8,  I:"7x + 7y = 84", II:"3x + y = 28",    sol:{x:7,y:5},    vars:["x","y"] },
+  { id:9,  I:"x + 8y = 45",  II:"3x + 6y = 45",   sol:{x:3,y:6},    vars:["x","y"] },
+  { id:10, I:"a − 6b = 15",  II:"7b − 2a = −25",  sol:{a:5,b:-10/6},vars:["a","b"] },
+];
+const evTasksC = [
+  { id:"a", I:"2x − 3y = 3",   II:"y = 3x − 8",    sol:{x:-2,y:1},   vars:["x","y"] },
+  { id:"b", I:"y − 2x = −1",   II:"3x + 2y = 5",   sol:{x:1,y:1},    vars:["x","y"] },
+  { id:"c", I:"x − y = 1",     II:"2y = x + 4",     sol:{x:6,y:5},    vars:["x","y"] },
+  { id:"d", I:"3x + 2y = −4",  II:"3x − y = −7",   sol:{x:-1,y:-0.5},vars:["x","y"] },
+  { id:"e", I:"2x − y = 5",    II:"3x − 2y = 6",    sol:{x:4,y:3},    vars:["x","y"] },
+];
+
+// ─── COMPONENTS ───────────────────────────────────────────────────────────────
+
+function StepBox({ steps }) {
+  return (
+    <div style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:10,padding:"12px 16px",marginTop:10}}>
+      {steps.map((s,i) => (
+        <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:5,gap:12}}>
+          <span style={{fontFamily:"'Courier New',monospace",fontWeight:s.annotation?600:400,color:s.comment?"#64748b":"#1e293b",fontSize:14,fontStyle:s.comment?"italic":"normal"}}>
+            {s.eq}
+          </span>
+          {s.annotation && (
+            <span style={{color:"#2563eb",fontSize:13,fontWeight:700,whiteSpace:"nowrap",borderLeft:"2px solid #bfdbfe",paddingLeft:10}}>
+              | {s.annotation}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ExampleBox({ title, steps, hint, details }) {
+  return (
+    <div style={{background:"linear-gradient(135deg,#eff6ff,#f0fdf4)",border:"2px solid #bfdbfe",borderRadius:14,padding:"16px 20px",marginBottom:8}}>
+      <div style={{fontWeight:800,color:"#1e40af",marginBottom:6,fontSize:15}}>📘 Beispiel: {title}</div>
+      {details && <div style={{fontSize:13,color:"#374151",marginBottom:8,lineHeight:1.6}}>{details}</div>}
+      <StepBox steps={steps} />
+      {hint && <div style={{marginTop:10,fontSize:13,color:"#475569",fontStyle:"italic"}}>💡 {hint}</div>}
+    </div>
+  );
+}
+
+function TaskInput({ taskId, solution, varName, onResult }) {
+  const [val, setVal] = useState("");
+  const [status, setStatus] = useState(null);
+  const check = () => {
+    const num = parseFloat(val.replace(",","."));
+    const ok = Math.abs(num - solution) < 0.001;
+    setStatus(ok ? "correct" : "wrong");
+    onResult && onResult(taskId, ok);
+  };
+  const reset = () => { setVal(""); setStatus(null); };
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,flexWrap:"wrap"}}>
+      <span style={{color:"#475569",fontSize:14}}>{varName} =</span>
+      <input value={val} onChange={e=>{setVal(e.target.value);setStatus(null);}}
+        onKeyDown={e=>e.key==="Enter"&&check()} placeholder="Lösung"
+        style={{width:80,padding:"5px 10px",borderRadius:8,border:`2px solid ${status==="correct"?"#16a34a":status==="wrong"?"#dc2626":"#cbd5e1"}`,fontSize:15,fontFamily:"'Courier New',monospace",outline:"none",background:"#fff"}} />
+      <button onClick={check} style={{padding:"5px 14px",borderRadius:8,border:"none",background:"#2563eb",color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600}}>Prüfen</button>
+      {status==="correct" && <span style={{color:"#16a34a",fontWeight:700}}>✓ Richtig!</span>}
+      {status==="wrong" && <span style={{color:"#dc2626",fontWeight:600}}>✗ Falsch –&nbsp;<button onClick={reset} style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",textDecoration:"underline",fontSize:13}}>Nochmal</button></span>}
+    </div>
+  );
+}
+
+function TwoVarInput({ taskId, vars, solution, onResult }) {
+  const [vals, setVals] = useState({});
+  const [status, setStatus] = useState(null);
+  const check = () => {
+    let ok = true;
+    for (const v of vars) {
+      const num = parseFloat((vals[v]||"").replace(",","."));
+      if (Math.abs(num - solution[v]) > 0.01) { ok=false; break; }
+    }
+    setStatus(ok?"correct":"wrong");
+    onResult && onResult(taskId, ok);
+  };
+  return (
+    <div style={{marginTop:8}}>
+      <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center"}}>
+        {vars.map(v=>(
+          <div key={v} style={{display:"flex",alignItems:"center",gap:5}}>
+            <span style={{color:"#475569",fontSize:14}}>{v} =</span>
+            <input value={vals[v]||""} onChange={e=>{setVals(p=>({...p,[v]:e.target.value}));setStatus(null);}} placeholder="?"
+              style={{width:64,padding:"5px 8px",borderRadius:8,border:`2px solid ${status==="correct"?"#16a34a":status==="wrong"?"#dc2626":"#cbd5e1"}`,fontSize:15,fontFamily:"'Courier New',monospace",outline:"none",background:"#fff"}} />
+          </div>
+        ))}
+        <button onClick={check} style={{padding:"5px 14px",borderRadius:8,border:"none",background:"#2563eb",color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600}}>Prüfen</button>
+        {status==="correct" && <span style={{color:"#16a34a",fontWeight:700}}>✓ Richtig!</span>}
+        {status==="wrong" && <span style={{color:"#dc2626",fontWeight:600}}>✗ Leider falsch – probiere nochmal!</span>}
+      </div>
+    </div>
+  );
+}
+
+function GraphAnswer({ taskId, correct, onResult }) {
+  const [answer, setAnswer] = useState(null);
+  const [status, setStatus] = useState(null);
+  const check = (a) => { setAnswer(a); const ok=a===correct; setStatus(ok?"correct":"wrong"); onResult&&onResult(taskId,ok); };
+  return (
+    <div style={{marginTop:8}}>
+      <div style={{fontSize:13,color:"#475569",marginBottom:6}}>Liegt der Punkt auf …</div>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        {["einem","beiden","keinem"].map(o=>(
+          <button key={o} onClick={()=>check(o)} style={{padding:"5px 14px",borderRadius:20,fontSize:13,fontWeight:600,cursor:"pointer",
+            border:`2px solid ${answer===o?(status==="correct"?"#16a34a":"#dc2626"):"#cbd5e1"}`,
+            background:answer===o?(status==="correct"?"#dcfce7":"#fee2e2"):"#f8fafc",
+            color:answer===o?(status==="correct"?"#16a34a":"#dc2626"):"#374151"}}>{o} Graphen</button>
+        ))}
+      </div>
+      {status==="correct" && <div style={{color:"#16a34a",fontWeight:700,marginTop:6}}>✓ Richtig!</div>}
+      {status==="wrong"   && <div style={{color:"#dc2626",fontWeight:600,marginTop:6}}>✗ Leider falsch – überlege nochmal!</div>}
+    </div>
+  );
+}
+
+function SimpleEqCard({ t, scores, showSolution, setShowSolution, handleResult }) {
+  return (
+    <div style={{background:scores[t.id]===true?"#f0fdf4":scores[t.id]===false?"#fff1f2":"#fff",
+      border:`1.5px solid ${scores[t.id]===true?"#bbf7d0":scores[t.id]===false?"#fecaca":"#e2e8f0"}`,borderRadius:12,padding:"14px 16px"}}>
+      {t.text && <div style={{fontSize:13,color:"#374151",marginBottom:8,lineHeight:1.5}}>{t.text}</div>}
+      <div style={{fontFamily:"'Courier New',monospace",fontWeight:700,fontSize:15,marginBottom:4,color:"#1e293b"}}>{t.eq}</div>
+      <TaskInput taskId={t.id} solution={t.solution} varName={t.varName} onResult={handleResult} />
+      <div style={{marginTop:8,display:"flex",gap:10}}>
+        {t.hint && <button onClick={()=>setShowSolution(p=>({...p,[`hint_${t.id}`]:!p[`hint_${t.id}`]}))}
+          style={{fontSize:12,color:"#9333ea",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",padding:0}}>💡 Hinweis</button>}
+        <button onClick={()=>setShowSolution(p=>({...p,[t.id]:!p[t.id]}))}
+          style={{fontSize:12,color:"#64748b",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",padding:0}}>
+          {showSolution[t.id]?"Lösung verbergen":"Lösung anzeigen"}</button>
+      </div>
+      {showSolution[`hint_${t.id}`] && t.hint && <div style={{fontSize:13,color:"#9333ea",background:"#f3e8ff",borderRadius:8,padding:"6px 10px",marginTop:6}}>{t.hint}</div>}
+      {showSolution[t.id] && <div style={{fontFamily:"'Courier New',monospace",fontSize:13,color:"#2563eb",marginTop:4}}>{t.varName} = {t.solution}</div>}
+    </div>
+  );
+}
+
+function SectionBlock({ title, tasks, scores, showSol, setShowSol, handleResult, spicy }) {
+  return (
+    <div style={{marginBottom:24}}>
+      <h3 style={{color:"#1e293b",marginBottom:10,display:"flex",alignItems:"center",gap:8}}>{spicy&&<span>🌶️</span>}{title}</h3>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>
+        {tasks.map(t=>(
+          <div key={t.id} style={{background:scores[t.id]===true?"#f0fdf4":scores[t.id]===false?"#fff1f2":"#fff",
+            border:`1.5px solid ${scores[t.id]===true?"#bbf7d0":scores[t.id]===false?"#fecaca":"#e2e8f0"}`,borderRadius:12,padding:"14px 16px"}}>
+            <div style={{fontFamily:"'Courier New',monospace",fontSize:13,color:"#475569",marginBottom:2}}>I: {t.I}</div>
+            <div style={{fontFamily:"'Courier New',monospace",fontSize:13,color:"#475569",marginBottom:8}}>II: {t.II}</div>
+            <TwoVarInput taskId={t.id} vars={t.vars} solution={t.sol} onResult={handleResult} />
+            <button onClick={()=>setShowSol(p=>({...p,[t.id]:!p[t.id]}))}
+              style={{fontSize:12,color:"#64748b",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",padding:0,marginTop:8}}>
+              {showSol[t.id]?"Verbergen":"Lösung anzeigen"}</button>
+            {showSol[t.id] && <div style={{fontSize:13,color:"#2563eb",marginTop:4}}>
+              {Object.entries(t.sol).map(([k,v])=>`${k} = ${Number.isInteger(v)?v:v.toFixed(2)}`).join(", ")}
+            </div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FktCard({ t, onResult, showSol, setShowSol, scores }) {
+  return (
+    <div style={{background:"#fff",border:"1.5px solid #e2e8f0",borderRadius:12,padding:"14px 16px"}}>
+      <div style={{fontFamily:"'Courier New',monospace",fontWeight:700,fontSize:15,marginBottom:4}}>{t.eq}</div>
+      <div style={{color:"#64748b",fontSize:13,marginBottom:4}}>Punkt: ({t.point[0]}|{t.point[1]})</div>
+      <GraphAnswer taskId={t.id} correct={t.onGraph?"einem":"keinem"} onResult={onResult} />
+      <button onClick={()=>setShowSol(p=>({...p,[t.id]:!p[t.id]}))}
+        style={{fontSize:12,color:"#64748b",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",padding:0,marginTop:8}}>
+        {showSol[t.id]?"Verbergen":"Lösung anzeigen"}</button>
+      {showSol[t.id] && <div style={{color:"#2563eb",fontSize:13,marginTop:4}}>Punkt liegt auf {t.onGraph?"einem":"keinem"} Graphen.</div>}
+    </div>
+  );
+}
+
+// ─── TOPIC PAGES ──────────────────────────────────────────────────────────────
+
+function LinEqPage({ course }) {
+  const [scores, setScores] = useState({});
+  const [showSolution, setShowSolution] = useState({});
+  const handleResult = (id, ok) => setScores(p=>({...p,[id]:ok}));
+  const done = Object.keys(scores).filter(k=>!k.startsWith("hint_")).length;
+  const correct = Object.values(scores).filter(Boolean).length;
+
+  const divider = (title, icon="") => (
+    <div style={{display:"flex",alignItems:"center",gap:10,margin:"28px 0 14px"}}>
+      {icon && <span style={{fontSize:20}}>{icon}</span>}
+      <h3 style={{margin:0,color:"#1e293b",fontSize:17}}>{title}</h3>
+      <div style={{flex:1,height:1,background:"#e2e8f0"}} />
+    </div>
+  );
+
+  return (
+    <div>
+      <ExampleBox title="3x − 7 = 8"
+        details="Eine lineare Gleichung löst man durch schrittweises Umformen. Ziel: die Variable (z.B. x) allein auf einer Seite. Was man auf einer Seite tut, muss man auf der anderen Seite genauso tun. Am Ende führt man die Probe durch, indem man das Ergebnis einsetzt."
+        steps={[
+          {eq:"3x − 7 = 8",    annotation:"+ 7 (auf beide Seiten addieren)"},
+          {eq:"3x = 15",        annotation:"÷ 3 (durch 3 dividieren)"},
+          {eq:"x = 5",          annotation:""},
+          {eq:"Probe: 3 · 5 − 7 = 15 − 7 = 8 ✓", comment:true},
+        ]}
+        hint="Immer dieselbe Operation auf beiden Seiten durchführen – so bleibt die Gleichung wahr." />
+
+      <div style={{display:"flex",alignItems:"center",gap:12,margin:"18px 0 10px"}}>
+        <h3 style={{margin:0,color:"#1e293b"}}>Aufgabe 1 – Einfache Gleichungen lösen</h3>
+        {done>0 && <span style={{fontSize:13,color:"#64748b",background:"#f1f5f9",borderRadius:8,padding:"3px 10px"}}>{correct}/{done} richtig</span>}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:12}}>
+        {linEqTasks.map(t=><SimpleEqCard key={t.id} t={t} scores={scores} showSolution={showSolution} setShowSolution={setShowSolution} handleResult={handleResult} />)}
+      </div>
+
+      {divider("Aufgabe 2 – Zusammenfassen und lösen","🧮")}
+      <ExampleBox title="3x + 7 + 5x = −6 + 6x + 23"
+        details="Wenn auf einer oder beiden Seiten mehrere gleichartige Terme stehen, fasst man diese zuerst zusammen. Gleichartige Terme haben dieselbe Variable (z.B. alle x-Terme) oder sind Zahlen ohne Variable. Erst danach umformt man die Gleichung wie gewohnt."
+        steps={[
+          {eq:"3x + 7 + 5x = −6 + 6x + 23", annotation:"gleichartige Terme sortieren"},
+          {eq:"8x + 7 = 6x + 17",             annotation:"− 6x (x-Terme auf eine Seite)"},
+          {eq:"2x + 7 = 17",                   annotation:"− 7 (Zahlen auf die andere Seite)"},
+          {eq:"2x = 10",                        annotation:"÷ 2"},
+          {eq:"x = 5",                          annotation:""},
+          {eq:"Probe: 3·5+7+5·5 = 47 und −6+6·5+23 = 47 ✓", comment:true},
+        ]}
+        hint="Schritt 1: Zusammenfassen. Schritt 2: Variable auf eine Seite. Schritt 3: Zahl auf die andere Seite. Schritt 4: Dividieren." />
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>
+        {linEqTasks3.map(t=><SimpleEqCard key={t.id} t={t} scores={scores} showSolution={showSolution} setShowSolution={setShowSolution} handleResult={handleResult} />)}
+      </div>
+
+      {divider("Aufgabe 3 – Ordnen, vereinfachen und Probe","📐")}
+      <div style={{background:"#fefce8",border:"1.5px solid #fde68a",borderRadius:12,padding:"12px 16px",marginBottom:14,fontSize:13,color:"#92400e",lineHeight:1.6}}>
+        💡 <strong>Vorgehen:</strong> Zuerst beide Seiten einzeln vereinfachen (alle gleichartigen Terme zusammenfassen). Dann die Gleichung wie gewohnt umformen und lösen. Abschließend die <strong>Probe</strong> durchführen: den gefundenen Wert in die ursprüngliche Gleichung einsetzen und prüfen, ob beide Seiten gleich groß sind.
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr",gap:12}}>
+        {linEqTasks4.map(t=><SimpleEqCard key={t.id} t={t} scores={scores} showSolution={showSolution} setShowSolution={setShowSolution} handleResult={handleResult} />)}
+      </div>
+
+      {divider("Aufgabe 4 – Zahlenrätsel","🔢")}
+      <ExampleBox title="Zahlenrätsel: Heike und Frank denken sich eine Zahl"
+        details="Bei Zahlenrätseln übersetzt man einen Text in eine Gleichung. Die unbekannte Zahl nennen wir x. Jede Aussage im Text wird zu einem Term: 'das Doppelte' bedeutet 2x, 'um 3 vergrößert' bedeutet + 3, 'von 10 abziehen' bedeutet 10 − x. Wenn zwei Ausdrücke 'dasselbe Ergebnis' liefern, setzt man sie gleich."
+        steps={[
+          {eq:"Text: 4-Faches um 5 vergrößert = von 19 das 3-Fache abziehen", annotation:"übersetzen"},
+          {eq:"4x + 5 = 19 − 3x",  annotation:"+ 3x (x-Terme sammeln)"},
+          {eq:"7x + 5 = 19",        annotation:"− 5"},
+          {eq:"7x = 14",            annotation:"÷ 7"},
+          {eq:"x = 2",              annotation:""},
+          {eq:"Probe: 4·2+5 = 13 und 19−3·2 = 13 ✓", comment:true},
+        ]}
+        hint="Tipp: Unterstreiche im Text die wichtigen Aussagen und übertrage sie Schritt für Schritt in Terme." />
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>
+        {linEqTasks6.map(t=><SimpleEqCard key={t.id} t={t} scores={scores} showSolution={showSolution} setShowSolution={setShowSolution} handleResult={handleResult} />)}
+      </div>
+
+      {divider("Aufgabe 5 – Textaufgaben","📝")}
+      <div style={{background:"#f0fdf4",border:"1.5px solid #bbf7d0",borderRadius:12,padding:"12px 16px",marginBottom:14,fontSize:13,color:"#166534",lineHeight:1.6}}>
+        💡 <strong>Vorgehen bei Textaufgaben:</strong> (1) Unbekannte benennen: „Sei x die gesuchte Zahl." (2) Text in eine Gleichung übersetzen – jede Bedingung wird zu einem Term. (3) Gleichung lösen. (4) Antwort in einem vollständigen Satz formulieren und die Probe im Originaltext durchführen.
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>
+        {linEqTasks7.map(t=><SimpleEqCard key={t.id} t={t} scores={scores} showSolution={showSolution} setShowSolution={setShowSolution} handleResult={handleResult} />)}
+      </div>
+    </div>
+  );
+}
+
+function LinFktPage({ course }) {
+  const [scores, setScores] = useState({});
+  const [showSol, setShowSol] = useState({});
+  const handleResult = (id, ok) => setScores(p=>({...p,[id]:ok}));
+  return (
+    <div>
+      <ExampleBox title="y = 2x + 1 – liegt der Punkt (3|7) auf dem Graphen?"
+        details="Um zu prüfen, ob ein Punkt auf dem Graphen einer linearen Funktion liegt, setzt man den x-Wert des Punktes in die Gleichung ein. Stimmt das berechnete y mit dem y-Wert des Punktes überein, liegt der Punkt auf dem Graphen. Stimmt es nicht, liegt er daneben."
+        steps={[
+          {eq:"Punkt (3 | 7): x = 3 einsetzen", annotation:"x-Wert einsetzen"},
+          {eq:"y = 2 · 3 + 1 = 7",              annotation:"ausrechnen"},
+          {eq:"Berechnetes y = 7, Punkt-y = 7 → gleich ✓", comment:true},
+          {eq:"→ Punkt (3|7) liegt auf dem Graphen.", comment:true},
+        ]}
+        hint="Ist das berechnete y ≠ dem y des Punktes, liegt der Punkt nicht auf dem Graphen." />
+
+      <h3 style={{color:"#1e293b",marginBottom:10,marginTop:20}}>Typ A – Ganze Zahlen</h3>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12,marginBottom:20}}>
+        {linFktTasksA.map(t=><FktCard key={t.id} t={t} onResult={handleResult} showSol={showSol} setShowSol={setShowSol} scores={scores} />)}
+      </div>
+
+      <h3 style={{color:"#1e293b",marginBottom:10}}>Typ B – Brüche & Dezimalzahlen</h3>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12,marginBottom:20}}>
+        {linFktTasksB.map(t=><FktCard key={t.id} t={t} onResult={handleResult} showSol={showSol} setShowSol={setShowSol} scores={scores} />)}
+      </div>
+
+      {course==="E" && <>
+        <h3 style={{color:"#1e293b",marginBottom:10}}>Typ C – Zwei Gleichungen (Gleichungssystem)</h3>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>
+          {linFktTasksC.map(t=>(
+            <div key={t.id} style={{background:"#fff",border:"1.5px solid #e2e8f0",borderRadius:12,padding:"14px 16px"}}>
+              <div style={{fontFamily:"'Courier New',monospace",fontWeight:700,fontSize:14,marginBottom:2}}>I: {t.eq1}</div>
+              <div style={{fontFamily:"'Courier New',monospace",fontWeight:700,fontSize:14,marginBottom:6}}>II: {t.eq2}</div>
+              <div style={{color:"#64748b",fontSize:13}}>Punkt: ({t.point[0]}|{t.point[1]})</div>
+              <GraphAnswer taskId={t.id} correct={t.onGraph} onResult={handleResult} />
+              <button onClick={()=>setShowSol(p=>({...p,[t.id]:!p[t.id]}))}
+                style={{fontSize:12,color:"#64748b",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",padding:0,marginTop:8}}>
+                {showSol[t.id]?"Verbergen":"Lösung anzeigen"}</button>
+              {showSol[t.id] && <div style={{color:"#9333ea",fontSize:13,marginTop:4}}>Punkt liegt auf {t.onGraph} Graphen.</div>}
+            </div>
+          ))}
+        </div>
+      </>}
+    </div>
+  );
+}
+
+function GVPage() {
+  const [scores, setScores] = useState({});
+  const [showSol, setShowSol] = useState({});
+  const handleResult = (id, ok) => setScores(p=>({...p,[id]:ok}));
+  return (
+    <div>
+      <ExampleBox title="I: y = 8x + 4  /  II: y = 3x + 14"
+        details="Beim Gleichsetzungsverfahren nutzt man aus, dass beide Gleichungen nach derselben Variable aufgelöst sind (hier y). Da y in I gleich 8x + 4 und in II gleich 3x + 14 ist, muss gelten: 8x + 4 = 3x + 14. So entsteht eine Gleichung mit nur einer Variablen, die man lösen kann."
+        steps={[
+          {eq:"I = II:  8x + 4 = 3x + 14", annotation:"− 3x (x-Terme sammeln)"},
+          {eq:"5x + 4 = 14",                annotation:"− 4"},
+          {eq:"5x = 10",                     annotation:"÷ 5"},
+          {eq:"x = 2",                       annotation:""},
+          {eq:"In I einsetzen: y = 8 · 2 + 4 = 20", annotation:"y berechnen"},
+          {eq:"Probe in II: 3 · 2 + 14 = 20 ✓", comment:true},
+        ]}
+        hint="Nach dem Gleichsetzen hat man eine Gleichung mit einer Unbekannten – diese löst man wie gewohnt. Den gefundenen Wert dann in eine der Ausgangsgleichungen einsetzen, um die zweite Variable zu berechnen." />
+      <SectionBlock title="Typ A – Gleichsetzen"              tasks={gvTasksA} scores={scores} showSol={showSol} setShowSol={setShowSol} handleResult={handleResult} />
+      <SectionBlock title="Typ B – Auflösen und gleichsetzen" tasks={gvTasksB} scores={scores} showSol={showSol} setShowSol={setShowSol} handleResult={handleResult} />
+      <SectionBlock title="Typ C – Spicy"                     tasks={gvTasksC} scores={scores} showSol={showSol} setShowSol={setShowSol} handleResult={handleResult} spicy />
+    </div>
+  );
+}
+
+function EVPage() {
+  const [scores, setScores] = useState({});
+  const [showSol, setShowSol] = useState({});
+  const handleResult = (id, ok) => setScores(p=>({...p,[id]:ok}));
+  return (
+    <div>
+      <ExampleBox title="I: 3x + 2y = 12  /  II: y = 2x − 1"
+        details="Beim Einsetzungsverfahren löst man eine Gleichung nach einer Variablen auf (oder sie ist schon aufgelöst wie II hier). Dann ersetzt man diese Variable in der anderen Gleichung durch den gefundenen Term. So entsteht eine Gleichung mit nur einer Unbekannten."
+        steps={[
+          {eq:"II ist bereits aufgelöst: y = 2x − 1",       annotation:"Term für y bekannt"},
+          {eq:"II in I einsetzen: 3x + 2(2x − 1) = 12",     annotation:"Klammer auflösen"},
+          {eq:"3x + 4x − 2 = 12",                            annotation:"zusammenfassen"},
+          {eq:"7x − 2 = 12",                                 annotation:"+ 2"},
+          {eq:"7x = 14",                                     annotation:"÷ 7"},
+          {eq:"x = 2",                                       annotation:""},
+          {eq:"In II einsetzen: y = 2 · 2 − 1 = 3",         annotation:"y berechnen"},
+          {eq:"Probe in I: 3·2 + 2·3 = 6 + 6 = 12 ✓",      comment:true},
+        ]}
+        hint="Tipp: Wähle für das Auflösen immer die Variable, bei der man am wenigsten umformen muss – das spart Fehler." />
+      <SectionBlock title="Typ A – Löse und mache die Probe"    tasks={evTasksA} scores={scores} showSol={showSol} setShowSol={setShowSol} handleResult={handleResult} />
+      <SectionBlock title="Typ B – Auflösen und einsetzen"      tasks={evTasksB} scores={scores} showSol={showSol} setShowSol={setShowSol} handleResult={handleResult} />
+      <SectionBlock title="Typ C – Ordne die richtige Lösung zu" tasks={evTasksC} scores={scores} showSol={showSol} setShowSol={setShowSol} handleResult={handleResult} spicy />
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+
+function App() {
+  const [course, setCourse] = useState(null);
+  const [activeTopic, setActiveTopic] = useState(null);
+
+  const availableTopics = course ? Object.values(TOPICS).filter(t=>t.courses.includes(course)) : [];
+
+  useEffect(()=>{
+    if (availableTopics.length>0 && !activeTopic) setActiveTopic(availableTopics[0].id);
+  },[course]);
+
+  if (!course) return (
+    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#1e3a5f 0%,#1a5276 40%,#0d3b4f 100%)",
+      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"Georgia,serif",padding:24}}>
+      <div style={{textAlign:"center",marginBottom:40}}>
+        <div style={{fontSize:52,marginBottom:8}}>📐</div>
+        <h1 style={{color:"#fff",fontSize:30,fontWeight:900,margin:0,letterSpacing:-0.5}}>Mathematik 9</h1>
+        <p style={{color:"#93c5fd",fontSize:16,marginTop:6}}>Gleichungen & Gleichungssysteme</p>
+        <p style={{color:"#cbd5e1",fontSize:14,marginTop:2}}>Lernumgebung zur Prüfungsvorbereitung</p>
+      </div>
+      <div style={{display:"flex",gap:20,flexWrap:"wrap",justifyContent:"center"}}>
+        {[
+          { id:"G", title:"G-Kurs", sub:"Grundniveau",        icon:"🟢", topics:["Lineare Gleichungen lösen","Lineare Funktionen & Graphen"] },
+          { id:"E", title:"E-Kurs", sub:"Erweitertes Niveau", icon:"🔵", topics:["Lineare Gleichungen lösen","Lineare Funktionen & Graphen","Gleichsetzungsverfahren","Einsetzungsverfahren"] },
+        ].map(c=>(
+          <button key={c.id} onClick={()=>{setCourse(c.id);setActiveTopic(null);}}
+            style={{background:"rgba(255,255,255,0.05)",backdropFilter:"blur(10px)",border:"2px solid rgba(255,255,255,0.2)",
+              borderRadius:20,padding:"28px 36px",cursor:"pointer",textAlign:"left",minWidth:240,color:"#fff"}}
+            onMouseEnter={e=>e.currentTarget.style.background="rgba(255,255,255,0.12)"}
+            onMouseLeave={e=>e.currentTarget.style.background="rgba(255,255,255,0.05)"}>
+            <div style={{fontSize:28,marginBottom:8}}>{c.icon}</div>
+            <div style={{fontSize:22,fontWeight:800,marginBottom:2}}>{c.title}</div>
+            <div style={{fontSize:14,color:"#93c5fd",marginBottom:12}}>{c.sub}</div>
+            {c.topics.map((t,i)=>(
+              <div key={i} style={{fontSize:13,color:"#cbd5e1",marginBottom:4,display:"flex",gap:6}}>
+                <span>→</span><span>{t}</span>
+              </div>
+            ))}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const topic = TOPICS[activeTopic];
+  return (
+    <div style={{minHeight:"100vh",background:"#f8fafc",fontFamily:"'Segoe UI',sans-serif"}}>
+      <div style={{background:"linear-gradient(90deg,#1e3a5f,#1a5276)",padding:"14px 24px",display:"flex",alignItems:"center",gap:16,boxShadow:"0 2px 12px rgba(0,0,0,0.15)"}}>
+        <button onClick={()=>{setCourse(null);setActiveTopic(null);}}
+          style={{background:"rgba(255,255,255,0.12)",border:"none",borderRadius:8,color:"#fff",cursor:"pointer",padding:"6px 12px",fontSize:13}}>← Zurück</button>
+        <div style={{color:"#fff"}}>
+          <span style={{fontWeight:800,fontSize:16}}>Mathematik 9 – Gleichungen</span>
+          <span style={{marginLeft:10,background:course==="E"?"#2563eb":"#16a34a",color:"#fff",borderRadius:10,padding:"2px 10px",fontSize:12,fontWeight:700}}>{course}-Kurs</span>
+        </div>
+        <button onClick={()=>{setCourse(null);setActiveTopic(null);}}
+          style={{marginLeft:"auto",background:"rgba(255,255,255,0.1)",border:"1px solid rgba(255,255,255,0.2)",color:"#93c5fd",borderRadius:8,cursor:"pointer",padding:"4px 12px",fontSize:12}}>Kurs wechseln</button>
+      </div>
+      <div style={{display:"flex",minHeight:"calc(100vh - 54px)"}}>
+        <div style={{width:220,background:"#1e293b",padding:"20px 12px",flexShrink:0}}>
+          <div style={{color:"#64748b",fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:1,marginBottom:12,paddingLeft:8}}>Themen</div>
+          {availableTopics.map(t=>(
+            <button key={t.id} onClick={()=>setActiveTopic(t.id)}
+              style={{width:"100%",textAlign:"left",background:activeTopic===t.id?t.color:"transparent",border:"none",borderRadius:10,
+                padding:"10px 12px",cursor:"pointer",color:activeTopic===t.id?"#fff":"#94a3b8",
+                fontWeight:activeTopic===t.id?700:400,fontSize:13,marginBottom:4}}>
+              <span style={{marginRight:8}}>{t.icon}</span>{t.title}
+            </button>
+          ))}
+        </div>
+        <div style={{flex:1,padding:"28px 32px",overflow:"auto"}}>
+          {topic && (
+            <div style={{display:"inline-flex",alignItems:"center",gap:10,background:topic.accent,borderRadius:12,
+              padding:"8px 18px",marginBottom:20,border:`2px solid ${topic.color}20`}}>
+              <span style={{fontSize:22}}>{topic.icon}</span>
+              <h2 style={{margin:0,color:topic.color,fontSize:20,fontWeight:800}}>{topic.title}</h2>
+            </div>
+          )}
+          {activeTopic==="linEq"  && <LinEqPage  course={course} />}
+          {activeTopic==="linFkt" && <LinFktPage course={course} />}
+          {activeTopic==="gv"     && <GVPage />}
+          {activeTopic==="ev"     && <EVPage />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
